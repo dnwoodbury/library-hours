@@ -1,0 +1,48 @@
+# Copies the NC State Libraries hours feed into the site and publishes it with
+# GitHub Pages. The library server doesn't let other websites read its feed
+# directly (no CORS header), so the board reads this same-site copy instead.
+name: Update hours and deploy
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    # Every 15 minutes (GitHub may run scheduled jobs a few minutes late)
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download today's hours
+        run: |
+          curl --fail --silent --show-error --retry 3 --max-time 30 \
+            https://www.lib.ncsu.edu/api/hours/everything.json -o hours.raw.json
+          # Make sure it's a non-empty list before publishing it
+          jq -e 'type == "array" and length > 0' hours.raw.json > /dev/null
+          mv hours.raw.json hours.json
+          jq -r '"Loaded \(length) locations for \(.[0].date)"' hours.json
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+
+      - id: deployment
+        uses: actions/deploy-pages@v4

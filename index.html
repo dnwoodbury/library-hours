@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NC State Libraries Hours Display</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Google Fonts - Inter & Roboto Condensed -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Roboto+Condensed:wght@700;900&display=swap" rel="stylesheet">
+
+  <!-- Tailwind Configuration for NC State Expanded Palette (same as the eboards calendar board) -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Roboto Condensed', 'sans-serif'],
+          },
+          colors: {
+            ncsu: {
+              red: '#CC0000',          /* Wolfpack Red */
+              black: '#000000',        /* Wolfpack Black */
+              reynolds: '#990000',     /* Reynolds Red */
+              pyroman: '#D14905',      /* Pyroman Flame */
+              hunt: '#FAC800',         /* Hunt Yellow */
+              genomic: '#6F7D1C',      /* Genomic Green */
+              carmichael: '#008473',   /* Carmichael Aqua */
+              innovation: '#427E93',   /* Innovation Blue */
+              indigo: '#4156A1',       /* Bio-Indigo */
+              offwhite: '#F6F6F8',
+            }
+          },
+          boxShadow: {
+            'card-deep': '0 10px 30px -5px rgba(0, 0, 0, 0.12), 0 4px 10px -5px rgba(0, 0, 0, 0.05)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* All Tailwind sizes are in rem, so tying the root font size to the 16:9 container
+       width keeps the layout identical on any landscape screen (16px at 1920px wide). */
+    html {
+      font-size: calc(min(100vw, 100vh * (16 / 9)) / 120);
+    }
+
+    body {
+      background-color: #0a0c0e;
+      font-family: 'Inter', sans-serif;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    /* Strict 16:9 Ratio Container for Landscape Digital Display Screens */
+    .screen-container {
+      width: 100vw;
+      height: 100vh;
+      max-width: calc(100vh * (16 / 9));
+      max-height: calc(100vw * (9 / 16));
+      aspect-ratio: 16 / 9;
+      margin: 0 auto;
+      position: relative;
+      overflow: hidden;
+    }
+  </style>
+</head>
+<body class="flex items-center justify-center min-h-screen text-slate-800 antialiased">
+
+  <div class="screen-container bg-ncsu-offwhite flex flex-col shadow-2xl">
+
+    <!-- HEADER -->
+    <header class="bg-gradient-to-r from-ncsu-reynolds via-ncsu-red to-ncsu-reynolds text-white px-10 py-5 shadow-lg relative z-20 flex-none">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center space-x-5">
+          <div class="bg-white text-ncsu-red font-black font-display text-4xl tracking-tighter px-3.5 py-1.5 rounded shadow-md border border-slate-200">
+            NC STATE
+          </div>
+          <h1 class="font-display font-black text-4xl tracking-wide uppercase leading-tight text-white">Library Hours</h1>
+          <span id="dayLabel" class="ml-2 bg-white/15 border border-white/30 text-white font-bold uppercase tracking-widest text-lg px-4 py-1.5 rounded-lg">Today</span>
+        </div>
+
+        <!-- Real-Time Clock & Date Display -->
+        <div class="text-right">
+          <div id="liveClock" class="font-mono font-bold text-4xl leading-none tracking-tight">--:-- --</div>
+          <div id="liveDate" class="text-base text-red-100 font-bold uppercase tracking-wider mt-1.5">-- --- ----</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Shown only when the hours data is old or can't be loaded -->
+    <div id="noticeBar" class="hidden flex-none bg-ncsu-hunt text-slate-900 text-lg font-bold text-center py-2 px-6">
+      <i class="fa-solid fa-triangle-exclamation mr-2"></i><span id="noticeText"></span>
+    </div>
+
+    <main class="flex-1 min-h-0 p-8 grid grid-cols-12 gap-7">
+
+      <!-- LEFT COLUMN -->
+      <div class="col-span-5 flex flex-col gap-7 min-h-0">
+
+        <!-- CARD 1: FEATURED SPACE (Carmichael Aqua) -->
+        <section class="bg-white rounded-2xl p-7 shadow-card-deep border-t-8 border-ncsu-carmichael relative overflow-hidden flex-1 flex flex-col text-center">
+          <div class="absolute -right-10 -bottom-10 w-48 h-48 bg-ncsu-carmichael/10 rounded-full blur-2xl pointer-events-none"></div>
+
+          <div class="flex items-center justify-center space-x-3 flex-none">
+            <div class="p-2 rounded-lg bg-ncsu-carmichael/10 text-ncsu-carmichael">
+              <i class="fa-solid fa-clock text-xl"></i>
+            </div>
+            <h2 id="featuredName" class="font-display font-black text-slate-800 text-2xl uppercase tracking-wider">--</h2>
+          </div>
+          <div id="featuredLibrary" class="text-lg font-semibold text-slate-500 mt-1 flex-none">--</div>
+
+          <div class="my-4 flex-1 bg-gradient-to-b from-slate-50 to-slate-100/70 rounded-xl border border-slate-200/80 shadow-inner flex flex-col items-center justify-center">
+            <span id="featuredStatus" class="font-display font-black text-[8.5rem] leading-none tracking-tight text-slate-400">--</span>
+            <span id="featuredHours" class="font-display font-bold text-5xl text-slate-800 mt-4">--</span>
+          </div>
+
+          <p class="text-lg font-semibold text-slate-500 flex-none">
+            <span id="featuredNote">Loading hours…</span>
+          </p>
+        </section>
+
+        <!-- CARD 2: NEXT CHANGE (Pyroman Flame) -->
+        <section class="bg-gradient-to-br from-orange-500/10 via-white to-white rounded-2xl p-6 shadow-card-deep border-l-8 border-ncsu-pyroman flex-none relative overflow-hidden">
+          <div class="flex items-center justify-between mb-2">
+            <div class="flex items-center space-x-2">
+              <i class="fa-solid fa-bell text-ncsu-pyroman text-lg"></i>
+              <span class="text-lg font-extrabold uppercase tracking-wider text-ncsu-pyroman">Up Next</span>
+            </div>
+            <span id="nextBadge" class="text-base font-bold bg-ncsu-pyroman text-white px-3 py-1 rounded-md shadow-sm">--</span>
+          </div>
+
+          <h3 id="nextTitle" class="font-display font-bold text-slate-900 text-4xl leading-snug truncate">--</h3>
+          <div class="mt-3 flex items-center justify-between text-lg text-slate-600 font-semibold border-t border-slate-100 pt-3">
+            <div class="flex items-center space-x-2 text-ncsu-reynolds font-bold min-w-0">
+              <i class="fa-regular fa-clock"></i>
+              <span id="nextDetail" class="truncate">--</span>
+            </div>
+            <span id="nextLibrary" class="bg-slate-100 px-3 py-1 rounded text-sm uppercase font-bold text-slate-700 flex-none ml-3">--</span>
+          </div>
+        </section>
+      </div>
+
+      <!-- RIGHT COLUMN — CARD 3: ALL LOCATIONS (Bio-Indigo Accent) -->
+      <section class="col-span-7 bg-white rounded-2xl p-7 shadow-card-deep border-t-8 border-ncsu-indigo flex flex-col overflow-hidden min-h-0">
+        <div class="flex items-center justify-between mb-4 flex-none">
+          <div class="flex items-center space-x-3">
+            <div class="p-2 rounded-lg bg-ncsu-indigo/10 text-ncsu-indigo">
+              <i class="fa-solid fa-building-columns text-xl"></i>
+            </div>
+            <h2 class="font-display font-black text-slate-900 text-3xl uppercase tracking-wide">Today's Hours</h2>
+          </div>
+          <div class="flex items-center space-x-4 text-sm font-bold uppercase tracking-wider text-slate-500">
+            <span class="flex items-center"><span class="w-3 h-3 rounded-full bg-ncsu-carmichael mr-1.5"></span>Open</span>
+            <span class="flex items-center"><span class="w-3 h-3 rounded-full bg-ncsu-hunt mr-1.5"></span>Opens / Closes Soon</span>
+            <span class="flex items-center"><span class="w-3 h-3 rounded-full bg-slate-400 mr-1.5"></span>Closed</span>
+            <span class="flex items-center"><span class="w-3 h-3 rounded-full bg-ncsu-indigo mr-1.5"></span>Appointment</span>
+          </div>
+        </div>
+
+        <!-- Locations grouped by library (filled by JavaScript) -->
+        <div id="locationsBox" class="flex-1 min-h-0 overflow-hidden">
+          <div id="locationsContainer" class="columns-2 gap-6 h-full"></div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-ncsu-black text-white px-10 py-3 flex-none flex items-center justify-between relative z-20">
+      <div class="text-sm font-bold text-slate-400 tracking-wider uppercase">NC State University Libraries</div>
+      <div id="footerSource" class="text-sm font-semibold text-slate-500">Source: lib.ncsu.edu/hours</div>
+    </footer>
+
+  </div>
+
+  <script>
+    /* ------------------------------------------------------------------
+       SETTINGS
+       ------------------------------------------------------------------ */
+
+    // The space shown in the big card on the left, as "library/service".
+    // Can also be set from the URL, e.g. index.html?featured=hunt/maker-studio
+    const DEFAULT_FEATURED = "hill/digital-media-lab";
+
+    // Where the hours come from. hours.json is a copy of the library feed that
+    // the GitHub Action in this repo refreshes every 15 minutes (the library server
+    // doesn't allow other websites to read its feed directly). The live feed is
+    // tried second so the board also works if that changes.
+    const HOURS_SOURCES = [
+      "hours.json",
+      "https://www.lib.ncsu.edu/api/hours/everything.json",
+    ];
+
+    // Order and display names for libraries. Libraries not listed here still
+    // show up, after these, under the name the feed gives them.
+    const LIBRARIES = [
+      { slug: "hill",              name: "D. H. Hill Jr. Library" },
+      { slug: "hunt",              name: "James B. Hunt Jr. Library" },
+      { slug: "design",            name: "Design Library" },
+      { slug: "natural-resources", name: "Natural Resources Library" },
+      { slug: "vetmed",            name: "Veterinary Medicine Library" },
+      { slug: "library",           name: "Online" },
+    ];
+
+    const SOON_MINUTES = 60;           // "Opens soon" / "Closes soon" window
+    const DATA_REFRESH_MS = 5 * 60e3;  // re-download hours every 5 minutes
+    const TIME_ZONE = "America/New_York";
+
+    /* ------------------------------------------------------------------ */
+
+    const params = new URLSearchParams(location.search);
+    const FEATURED = (params.get("featured") || DEFAULT_FEATURED).toLowerCase();
+    // Testing helpers: ?sample=1 uses sample-hours.json, ?now=2026-12-02T19:30 fakes the time
+    if (params.has("sample")) HOURS_SOURCES.unshift("sample-hours.json");
+    const NOW_OVERRIDE = params.get("now") ? new Date(params.get("now")) : null;
+    const getNow = () => NOW_OVERRIDE || new Date();
+
+    let locations = [];   // parsed feed entries
+    let feedDate = null;  // "2026-12-2" from the feed
+    let lastLoaded = null;
+
+    const $ = id => document.getElementById(id);
+
+    function decodeEntities(str) {
+      const t = document.createElement("textarea");
+      t.innerHTML = str || "";
+      return t.value;
+    }
+
+    function fmtTime(date) {
+      return date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: TIME_ZONE })
+        .replace(":00", "").replace(" AM", "am").replace(" PM", "pm");
+    }
+
+    // Today's date in the library's time zone, in the feed's "2026-12-2" format
+    function feedStyleDate(date) {
+      const p = new Intl.DateTimeFormat("en-US", { timeZone: TIME_ZONE, year: "numeric", month: "numeric", day: "numeric" })
+        .formatToParts(date).reduce((o, x) => (o[x.type] = x.value, o), {});
+      return `${p.year}-${p.month}-${p.day}`;
+    }
+
+    function libraryName(slug, fallback) {
+      const lib = LIBRARIES.find(l => l.slug === slug);
+      return lib ? lib.name : (fallback || slug).trim();
+    }
+
+    function serviceName(loc) {
+      return loc.service_short_name === "general" ? "Building" : loc.service_name.trim();
+    }
+
+    /* Work out a location's status right now from its hours for the day. */
+    function getStatus(loc, now) {
+      const start = new Date(loc.day_start * 1000);
+      const end = new Date(loc.day_end * 1000);
+      const minsTo = d => Math.round((d - now) / 60e3);
+
+      if (loc.appointment_only === "1") return { key: "appt",   word: "By Appt.", note: "By appointment only" };
+      if (loc.closed === "1")           return { key: "closed", word: "Closed",   note: "Closed today" };
+      if (loc.twenty_four_hours === "1") return { key: "open",  word: "Open",     note: "Open 24 hours today" };
+
+      if (now < start) {
+        const m = minsTo(start);
+        return { key: m <= SOON_MINUTES ? "soon" : "closed", word: "Closed", note: `Opens at ${fmtTime(start)}`, changeAt: start, change: "opens" };
+      }
+      if (now < end) {
+        const m = minsTo(end);
+        return { key: m <= SOON_MINUTES ? "soon" : "open", word: "Open", note: `Closes at ${fmtTime(end)}`, changeAt: end, change: "closes" };
+      }
+      return { key: "closed", word: "Closed", note: "Closed for the day" };
+    }
+
+    const STATUS_STYLES = {
+      open:   { dot: "bg-ncsu-carmichael", text: "text-ncsu-carmichael", row: "border-ncsu-carmichael bg-emerald-50/40" },
+      soon:   { dot: "bg-ncsu-hunt",       text: "text-amber-600",       row: "border-ncsu-hunt bg-amber-50/60" },
+      closed: { dot: "bg-slate-400",       text: "text-slate-500",       row: "border-slate-300 bg-slate-50" },
+      appt:   { dot: "bg-ncsu-indigo",     text: "text-ncsu-indigo",     row: "border-ncsu-indigo bg-indigo-50/50" },
+    };
+
+    function hoursText(loc) {
+      const t = decodeEntities(loc.display);
+      return t.charAt(0).toUpperCase() + t.slice(1);
+    }
+
+    /* ------------------------------------------------------------------
+       RENDERING
+       ------------------------------------------------------------------ */
+
+    function updateClock() {
+      const now = getNow();
+      $("liveClock").textContent = now.toLocaleTimeString("en-US", { hour12: true, hour: "2-digit", minute: "2-digit", timeZone: TIME_ZONE });
+      $("liveDate").textContent = now.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: TIME_ZONE });
+      $("dayLabel").textContent = now.toLocaleDateString("en-US", { weekday: "long", timeZone: TIME_ZONE });
+    }
+
+    function showNotice(text) {
+      $("noticeBar").classList.toggle("hidden", !text);
+      $("noticeText").textContent = text || "";
+    }
+
+    function render() {
+      const now = getNow();
+      if (!locations.length) return;
+
+      const stale = feedDate && feedDate !== feedStyleDate(now);
+      showNotice(stale ? "Today's hours haven't loaded yet. Showing the most recent hours available." : "");
+
+      renderFeatured(now, stale);
+      renderNext(now, stale);
+      renderList(now, stale);
+
+      if (lastLoaded) {
+        $("footerSource").textContent = `Source: lib.ncsu.edu/hours · Updated ${fmtTime(lastLoaded)}`;
+      }
+    }
+
+    function renderFeatured(now, stale) {
+      const [lib, svc] = FEATURED.split("/");
+      const loc = locations.find(l => l.library_short_name === lib && l.service_short_name === svc);
+
+      if (!loc) {
+        $("featuredName").textContent = "Featured space not found";
+        $("featuredLibrary").textContent = FEATURED;
+        $("featuredStatus").textContent = "--";
+        $("featuredHours").textContent = "";
+        $("featuredNote").textContent = "Check the featured setting";
+        return;
+      }
+
+      const st = getStatus(loc, now);
+      $("featuredName").textContent = serviceName(loc) === "Building" ? libraryName(loc.library_short_name, loc.library_name) : serviceName(loc);
+      $("featuredLibrary").textContent = serviceName(loc) === "Building" ? "Building Hours" : libraryName(loc.library_short_name, loc.library_name);
+      $("featuredHours").textContent = hoursText(loc);
+
+      const statusEl = $("featuredStatus");
+      statusEl.textContent = stale ? "--" : st.word;
+      statusEl.className = `font-display font-black leading-none tracking-tight uppercase ${st.key === "appt" ? "text-[6rem]" : "text-[8.5rem]"} ${stale ? "text-slate-400" : STATUS_STYLES[st.key].text}`;
+      $("featuredNote").textContent = stale ? "Waiting for today's hours" : st.note;
+    }
+
+    // The next time anything opens or closes today
+    function renderNext(now, stale) {
+      const changes = locations
+        .map(loc => ({ loc, st: getStatus(loc, now) }))
+        .filter(x => x.st.changeAt && x.st.changeAt > now)
+        .sort((a, b) => a.st.changeAt - b.st.changeAt);
+
+      if (stale || !changes.length) {
+        $("nextTitle").textContent = stale ? "Hours updating" : "No more changes today";
+        $("nextDetail").textContent = stale ? "Check back shortly" : "See today's hours";
+        $("nextBadge").textContent = "—";
+        $("nextLibrary").textContent = "All Libraries";
+        return;
+      }
+
+      const { loc, st } = changes[0];
+      const mins = Math.max(1, Math.round((st.changeAt - now) / 60e3));
+      const name = serviceName(loc) === "Building" ? libraryName(loc.library_short_name, loc.library_name) : serviceName(loc);
+      $("nextTitle").textContent = name;
+      $("nextDetail").textContent = `${st.change === "opens" ? "Opens" : "Closes"} at ${fmtTime(st.changeAt)}`;
+      $("nextBadge").textContent = mins < 60 ? `In ${mins} Min` : `In ${Math.floor(mins / 60)} Hr ${mins % 60 ? (mins % 60) + " Min" : ""}`.trim();
+      $("nextLibrary").textContent = libraryName(loc.library_short_name, loc.library_name).replace(/^(D\. H\.|James B\.) /, "").replace(" Jr.", "");
+    }
+
+    function renderList(now, stale) {
+      const container = $("locationsContainer");
+      container.innerHTML = "";
+
+      // Group by library, in the order from LIBRARIES, then any others
+      const order = LIBRARIES.map(l => l.slug);
+      const groups = {};
+      locations.forEach(l => (groups[l.library_short_name] ||= []).push(l));
+      const slugs = Object.keys(groups).sort((a, b) =>
+        (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
+
+      slugs.forEach(slug => {
+        // Building hours first, then the rest alphabetically
+        const items = groups[slug].sort((a, b) =>
+          (a.service_short_name === "general" ? -1 : 0) - (b.service_short_name === "general" ? -1 : 0) ||
+          serviceName(a).localeCompare(serviceName(b)));
+
+        const group = document.createElement("div");
+        group.className = "break-inside-avoid mb-3";
+        group.innerHTML = `
+          <div class="font-display font-black text-lg uppercase tracking-wider text-ncsu-reynolds mb-1.5 flex items-center">
+            <i class="fa-solid fa-location-dot mr-2 text-base"></i>${libraryName(slug, items[0].library_name)}
+          </div>`;
+
+        items.forEach(loc => {
+          const st = getStatus(loc, now);
+          const s = STATUS_STYLES[stale ? "closed" : st.key];
+          const row = document.createElement("div");
+          row.className = `mb-1 px-3.5 py-1.5 rounded-lg border-l-[5px] ${s.row} flex items-center justify-between`;
+          row.innerHTML = `
+            <div class="flex items-center min-w-0">
+              <span class="w-3 h-3 rounded-full ${s.dot} flex-none mr-3"></span>
+              <span class="font-bold text-lg text-slate-900 truncate">${serviceName(loc)}</span>
+            </div>
+            <div class="text-right flex-none pl-3 leading-tight">
+              <div class="text-lg font-black text-slate-800">${hoursText(loc)}</div>
+              ${stale || st.key === "appt" ? "" : `<div class="text-xs font-bold uppercase tracking-wide ${s.text}">${st.note}</div>`}
+            </div>`;
+          group.appendChild(row);
+        });
+
+        container.appendChild(group);
+      });
+
+      fitList(container);
+    }
+
+    // If the list is too long for the card (e.g. the library adds spaces),
+    // shrink it a little at a time until everything fits in two columns.
+    function fitList(container) {
+      const box = $("locationsBox");
+      const apply = z => {
+        container.style.zoom = z;
+        // Give the zoomed list the box's full size, measured in its own (zoomed) units
+        container.style.width = `${box.clientWidth / z}px`;
+        container.style.height = `${box.clientHeight / z}px`;
+      };
+      const overflowing = () =>
+        container.scrollWidth > container.clientWidth + 1 || container.scrollHeight > container.clientHeight + 1;
+
+      let zoom = 1;
+      apply(zoom);
+      while (overflowing() && zoom > 0.6) {
+        zoom -= 0.04;
+        apply(zoom);
+      }
+    }
+
+    /* ------------------------------------------------------------------
+       DATA LOADING
+       ------------------------------------------------------------------ */
+
+    async function loadHours() {
+      for (const src of HOURS_SOURCES) {
+        try {
+          const sep = src.includes("?") ? "&" : "?";
+          const res = await fetch(`${src}${sep}t=${Date.now()}`, { cache: "no-store" });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          if (!Array.isArray(data) || !data.length) throw new Error("empty feed");
+          locations = data;
+          feedDate = data[0].date || null;
+          lastLoaded = new Date();
+          render();
+          return;
+        } catch (err) {
+          console.warn(`Could not load hours from ${src}:`, err);
+        }
+      }
+      // Every source failed: keep showing the last hours we had, if any
+      showNotice(locations.length
+        ? "Can't reach the hours service right now. Showing the last hours loaded."
+        : "Can't load library hours right now. Visit lib.ncsu.edu/hours.");
+    }
+
+    updateClock();
+    loadHours();
+    window.addEventListener("resize", render);
+    setInterval(updateClock, 1000);
+    setInterval(render, 30 * 1000);         // keep open/closed status current
+    setInterval(loadHours, DATA_REFRESH_MS); // pick up new hours (e.g. after midnight)
+  </script>
+</body>
+</html>
