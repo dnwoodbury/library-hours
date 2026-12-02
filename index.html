@@ -120,26 +120,6 @@
             <div class="flex-1 flex items-center justify-center text-slate-400 text-lg font-semibold">Loading hours…</div>
           </div>
         </section>
-
-        <!-- CARD 2: NEXT CHANGE (Pyroman Flame) -->
-        <section class="bg-gradient-to-br from-orange-500/10 via-white to-white rounded-2xl p-6 shadow-card-deep border-l-8 border-ncsu-pyroman flex-none relative overflow-hidden">
-          <div class="flex items-center justify-between mb-2">
-            <div class="flex items-center space-x-2">
-              <i class="fa-solid fa-bell text-ncsu-pyroman text-lg"></i>
-              <span class="text-lg font-extrabold uppercase tracking-wider text-ncsu-pyroman">Up Next</span>
-            </div>
-            <span id="nextBadge" class="text-base font-bold bg-ncsu-pyroman text-white px-3 py-1 rounded-md shadow-sm">--</span>
-          </div>
-
-          <h3 id="nextTitle" class="font-display font-bold text-slate-900 text-4xl leading-snug truncate">--</h3>
-          <div class="mt-3 flex items-center justify-between text-lg text-slate-600 font-semibold border-t border-slate-100 pt-3">
-            <div class="flex items-center space-x-2 text-ncsu-reynolds font-bold min-w-0">
-              <i class="fa-regular fa-clock"></i>
-              <span id="nextDetail" class="truncate">--</span>
-            </div>
-            <span id="nextLibrary" class="bg-slate-100 px-3 py-1 rounded text-sm uppercase font-bold text-slate-700 flex-none ml-3">--</span>
-          </div>
-        </section>
       </div>
 
       <!-- RIGHT COLUMN — CARD 3: ALL LOCATIONS (Bio-Indigo Accent) -->
@@ -154,9 +134,7 @@
           <div class="flex items-center space-x-4 text-sm font-bold uppercase tracking-wider text-slate-500">
             <span class="flex items-center"><span class="w-3 h-3 rounded-full bg-ncsu-carmichael mr-1.5"></span>Open</span>
             <span class="flex items-center"><span class="w-3 h-3 rounded-full bg-ncsu-hunt mr-1.5"></span>Opens / Closes Soon</span>
-            <span class="flex items-center"><span class="w-3 h-3 rounded-full bg-slate-400 mr-1.5"></span>Closed</span>
-            <span class="flex items-center"><span class="w-3 h-3 rounded-full bg-ncsu-indigo mr-1.5"></span>Appointment</span>
-          </div>
+            <span class="flex items-center"><span class="w-3 h-3 rounded-full bg-slate-400 mr-1.5"></span>Closed</span>          </div>
         </div>
 
         <!-- Locations grouped by library (filled by JavaScript) -->
@@ -326,7 +304,6 @@
       showNotice(stale ? "Today's hours haven't loaded yet. Showing the most recent hours available." : "");
 
       renderStudios(now, stale);
-      renderNext(now, stale);
       renderList(now, stale);
 
       if (lastLoaded) {
@@ -368,41 +345,17 @@
         row.className = `flex-1 min-h-0 px-5 rounded-xl border-l-[6px] ${s.row} flex items-center justify-between shadow-sm`;
         row.innerHTML = `
           <div class="min-w-0">
-            <div class="font-bold text-2xl text-slate-900 leading-tight truncate">${serviceName(loc)}</div>
-            <div class="text-base font-semibold text-slate-500 mt-0.5 truncate">
+            <div class="font-bold text-[1.65rem] text-slate-900 leading-tight">${serviceName(loc)}</div>
+            <div class="text-lg font-semibold text-slate-500 mt-1 truncate">
               ${shortLibrary(loc)}${stale ? "" : ` · <span class="font-bold ${s.text}">${st.note}</span>`}
             </div>
           </div>
           <div class="flex-none pl-4 flex flex-col items-end">
-            <span class="text-sm font-black uppercase tracking-wider px-2.5 py-0.5 rounded-md ${BADGE_STYLES[k]}">${badge}</span>
-            <span class="text-2xl font-black text-slate-800 mt-1">${hoursText(loc)}</span>
+            <span class="text-base font-black uppercase tracking-wider px-3 py-0.5 rounded-md ${BADGE_STYLES[k]}">${badge}</span>
+            <span class="text-3xl font-black text-slate-800 mt-1.5">${hoursText(loc)}</span>
           </div>`;
         container.appendChild(row);
       });
-    }
-
-    // The next time anything opens or closes today
-    function renderNext(now, stale) {
-      const changes = locations
-        .map(loc => ({ loc, st: getStatus(loc, now) }))
-        .filter(x => x.st.changeAt && x.st.changeAt > now)
-        .sort((a, b) => a.st.changeAt - b.st.changeAt);
-
-      if (stale || !changes.length) {
-        $("nextTitle").textContent = stale ? "Hours updating" : "No more changes today";
-        $("nextDetail").textContent = stale ? "Check back shortly" : "See today's hours";
-        $("nextBadge").textContent = "—";
-        $("nextLibrary").textContent = "All Libraries";
-        return;
-      }
-
-      const { loc, st } = changes[0];
-      const mins = Math.max(1, Math.round((st.changeAt - now) / 60e3));
-      const name = serviceName(loc) === "Building" ? libraryName(loc.library_short_name, loc.library_name) : serviceName(loc);
-      $("nextTitle").textContent = name;
-      $("nextDetail").textContent = `${st.change === "opens" ? "Opens" : "Closes"} at ${fmtTime(st.changeAt)}`;
-      $("nextBadge").textContent = mins < 60 ? `In ${mins} Min` : `In ${Math.floor(mins / 60)} Hr ${mins % 60 ? (mins % 60) + " Min" : ""}`.trim();
-      $("nextLibrary").textContent = libraryName(loc.library_short_name, loc.library_name).replace(/^(D\. H\.|James B\.) /, "").replace(" Jr.", "");
     }
 
     function renderList(now, stale) {

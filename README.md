@@ -5,8 +5,7 @@ A 16:9 digital-signage board showing today's NC State University Libraries hours
 ## What it shows
 
 - **Studios** (left): Digital Media Lab, Gaming and Virtual Reality Studio, Makerspace, Lenovo Gaming and Esports Lab and Maker Studio, each with Open / Closed status, today's hours and when it next opens or closes. Edit the `STUDIOS` list in `index.html` to change which spaces appear, and `NAME_OVERRIDES` to rename a space.
-- **Up Next:** the next space to open or close today.
-- **Today's Hours** (right): every library and service, grouped by library, color-coded as open, opening/closing within an hour, closed, or by appointment.
+- **Today's Hours** (right): every library and service, grouped by library, color-coded as open, opening/closing within an hour, or closed.
 
 Open/closed status updates every 30 seconds. Hours are re-downloaded every 5 minutes.
 
