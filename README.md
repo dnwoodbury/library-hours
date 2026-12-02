@@ -4,7 +4,7 @@ A 16:9 digital-signage board showing today's NC State University Libraries hours
 
 ## What it shows
 
-- **Featured space** (left): big Open / Closed status, today's hours and when it next opens or closes. The default is the Hill Library Digital Media Lab.
+- **Studios** (left): Digital Media Lab, Gaming and Virtual Reality Studio, Makerspace, Lenovo Gaming and Esports Lab and Maker Studio, each with Open / Closed status, today's hours and when it next opens or closes. Edit the `STUDIOS` list in `index.html` to change which spaces appear, and `NAME_OVERRIDES` to rename a space.
 - **Up Next:** the next space to open or close today.
 - **Today's Hours** (right): every library and service, grouped by library, color-coded as open, opening/closing within an hour, closed, or by appointment.
 
@@ -22,8 +22,7 @@ In the repo's **Settings → Pages**, set **Source** to **GitHub Actions**. The 
 
 | Option | Example | What it does |
 | --- | --- | --- |
-| `featured` | `?featured=hunt/maker-studio` | Changes the featured space (`library/service` from the feed) |
 | `sample` | `?sample=1` | Uses the saved sample data in `sample-hours.json` |
 | `now` | `?now=2026-12-02T19:30` | Shows the board as if it were that time (for testing) |
 
-Featured space codes: `hill/general`, `hill/digital-media-lab`, `hill/makerspace`, `hill/vr-studio`, `hill/innovation-studio`, `hill/special-collections`, `hill/hill-beans-cafe`, `hunt/general`, `hunt/maker-studio`, `hunt/digital-media-services`, `hunt/gaming-esports-lab`, `hunt/ask-us-services`, `hunt/common-grounds`, `design/general`, `natural-resources/general`, `natural-resources/elements-cafe`, `vetmed/general`, `library/chat`.
+Space codes (for `STUDIOS` and `NAME_OVERRIDES`): `hill/general`, `hill/digital-media-lab`, `hill/makerspace`, `hill/vr-studio`, `hill/innovation-studio`, `hill/special-collections`, `hill/hill-beans-cafe`, `hunt/general`, `hunt/maker-studio`, `hunt/digital-media-services`, `hunt/gaming-esports-lab`, `hunt/ask-us-services`, `hunt/common-grounds`, `design/general`, `natural-resources/general`, `natural-resources/elements-cafe`, `vetmed/general`, `library/chat`.

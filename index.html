@@ -104,26 +104,21 @@
       <!-- LEFT COLUMN -->
       <div class="col-span-5 flex flex-col gap-7 min-h-0">
 
-        <!-- CARD 1: FEATURED SPACE (Carmichael Aqua) -->
-        <section class="bg-white rounded-2xl p-7 shadow-card-deep border-t-8 border-ncsu-carmichael relative overflow-hidden flex-1 flex flex-col text-center">
+        <!-- CARD 1: STUDIOS (Carmichael Aqua) -->
+        <section class="bg-white rounded-2xl p-6 shadow-card-deep border-t-8 border-ncsu-carmichael relative overflow-hidden flex-1 flex flex-col min-h-0">
           <div class="absolute -right-10 -bottom-10 w-48 h-48 bg-ncsu-carmichael/10 rounded-full blur-2xl pointer-events-none"></div>
 
-          <div class="flex items-center justify-center space-x-3 flex-none">
+          <div class="flex items-center space-x-3 flex-none mb-4">
             <div class="p-2 rounded-lg bg-ncsu-carmichael/10 text-ncsu-carmichael">
-              <i class="fa-solid fa-clock text-xl"></i>
+              <i class="fa-solid fa-wand-magic-sparkles text-xl"></i>
             </div>
-            <h2 id="featuredName" class="font-display font-black text-slate-800 text-2xl uppercase tracking-wider">--</h2>
-          </div>
-          <div id="featuredLibrary" class="text-lg font-semibold text-slate-500 mt-1 flex-none">--</div>
-
-          <div class="my-4 flex-1 bg-gradient-to-b from-slate-50 to-slate-100/70 rounded-xl border border-slate-200/80 shadow-inner flex flex-col items-center justify-center">
-            <span id="featuredStatus" class="font-display font-black text-[8.5rem] leading-none tracking-tight text-slate-400">--</span>
-            <span id="featuredHours" class="font-display font-bold text-5xl text-slate-800 mt-4">--</span>
+            <h2 class="font-display font-black text-slate-900 text-3xl uppercase tracking-wide">Studios</h2>
           </div>
 
-          <p class="text-lg font-semibold text-slate-500 flex-none">
-            <span id="featuredNote">Loading hours…</span>
-          </p>
+          <!-- Studio rows (filled by JavaScript) -->
+          <div id="studiosContainer" class="flex-1 min-h-0 flex flex-col gap-2.5 relative">
+            <div class="flex-1 flex items-center justify-center text-slate-400 text-lg font-semibold">Loading hours…</div>
+          </div>
         </section>
 
         <!-- CARD 2: NEXT CHANGE (Pyroman Flame) -->
@@ -185,9 +180,20 @@
        SETTINGS
        ------------------------------------------------------------------ */
 
-    // The space shown in the big card on the left, as "library/service".
-    // Can also be set from the URL, e.g. index.html?featured=hunt/maker-studio
-    const DEFAULT_FEATURED = "hill/digital-media-lab";
+    // Spaces listed in the "Studios" card, in order, as "library/service"
+    // (codes from the feed — see README for the full list).
+    const STUDIOS = [
+      "hill/digital-media-lab",
+      "hill/vr-studio",
+      "hill/makerspace",
+      "hunt/gaming-esports-lab",
+      "hunt/maker-studio",
+    ];
+
+    // Names to show instead of the feed's names, keyed by "library/service"
+    const NAME_OVERRIDES = {
+      "hunt/gaming-esports-lab": "Lenovo Gaming and Esports Lab",
+    };
 
     // Where the hours come from. hours.json is a copy of the library feed that
     // the GitHub Action in this repo refreshes every 15 minutes (the library server
@@ -216,7 +222,6 @@
     /* ------------------------------------------------------------------ */
 
     const params = new URLSearchParams(location.search);
-    const FEATURED = (params.get("featured") || DEFAULT_FEATURED).toLowerCase();
     // Testing helpers: ?sample=1 uses sample-hours.json, ?now=2026-12-02T19:30 fakes the time
     if (params.has("sample")) HOURS_SOURCES.unshift("sample-hours.json");
     const NOW_OVERRIDE = params.get("now") ? new Date(params.get("now")) : null;
@@ -251,8 +256,17 @@
       return lib ? lib.name : (fallback || slug).trim();
     }
 
+    const locKey = loc => `${loc.library_short_name}/${loc.service_short_name}`;
+
     function serviceName(loc) {
+      if (NAME_OVERRIDES[locKey(loc)]) return NAME_OVERRIDES[locKey(loc)];
       return loc.service_short_name === "general" ? "Building" : loc.service_name.trim();
+    }
+
+    // Short library name for labels, e.g. "Hill Library"
+    function shortLibrary(loc) {
+      return libraryName(loc.library_short_name, loc.library_name)
+        .replace(/^(D\. H\.|James B\.) /, "").replace(" Jr.", "");
     }
 
     /* Work out a location's status right now from its hours for the day. */
@@ -311,7 +325,7 @@
       const stale = feedDate && feedDate !== feedStyleDate(now);
       showNotice(stale ? "Today's hours haven't loaded yet. Showing the most recent hours available." : "");
 
-      renderFeatured(now, stale);
+      renderStudios(now, stale);
       renderNext(now, stale);
       renderList(now, stale);
 
@@ -320,28 +334,51 @@
       }
     }
 
-    function renderFeatured(now, stale) {
-      const [lib, svc] = FEATURED.split("/");
-      const loc = locations.find(l => l.library_short_name === lib && l.service_short_name === svc);
+    // Badge colors for the Studios card
+    const BADGE_STYLES = {
+      open:   "bg-ncsu-carmichael text-white",
+      soon:   "bg-ncsu-hunt text-slate-900",
+      closed: "bg-slate-400 text-white",
+      appt:   "bg-ncsu-indigo text-white",
+    };
 
-      if (!loc) {
-        $("featuredName").textContent = "Featured space not found";
-        $("featuredLibrary").textContent = FEATURED;
-        $("featuredStatus").textContent = "--";
-        $("featuredHours").textContent = "";
-        $("featuredNote").textContent = "Check the featured setting";
-        return;
-      }
+    function renderStudios(now, stale) {
+      const container = $("studiosContainer");
+      container.innerHTML = "";
 
-      const st = getStatus(loc, now);
-      $("featuredName").textContent = serviceName(loc) === "Building" ? libraryName(loc.library_short_name, loc.library_name) : serviceName(loc);
-      $("featuredLibrary").textContent = serviceName(loc) === "Building" ? "Building Hours" : libraryName(loc.library_short_name, loc.library_name);
-      $("featuredHours").textContent = hoursText(loc);
+      STUDIOS.forEach(key => {
+        const loc = locations.find(l => locKey(l) === key);
+        const row = document.createElement("div");
 
-      const statusEl = $("featuredStatus");
-      statusEl.textContent = stale ? "--" : st.word;
-      statusEl.className = `font-display font-black leading-none tracking-tight uppercase ${st.key === "appt" ? "text-[6rem]" : "text-[8.5rem]"} ${stale ? "text-slate-400" : STATUS_STYLES[st.key].text}`;
-      $("featuredNote").textContent = stale ? "Waiting for today's hours" : st.note;
+        if (!loc) {
+          // Space missing from today's feed (renamed or removed by the library)
+          row.className = "flex-1 min-h-0 px-5 rounded-xl border-l-[6px] border-slate-300 bg-slate-50 flex items-center justify-between";
+          row.innerHTML = `
+            <div class="font-bold text-2xl text-slate-400 truncate">${NAME_OVERRIDES[key] || key}</div>
+            <div class="text-base font-bold text-slate-400 uppercase">No hours listed</div>`;
+          container.appendChild(row);
+          return;
+        }
+
+        const st = getStatus(loc, now);
+        const k = stale ? "closed" : st.key;
+        const s = STATUS_STYLES[k];
+        const badge = stale ? "--" : (st.key === "soon" ? (st.change === "opens" ? "Opens Soon" : "Closing Soon") : st.word);
+
+        row.className = `flex-1 min-h-0 px-5 rounded-xl border-l-[6px] ${s.row} flex items-center justify-between shadow-sm`;
+        row.innerHTML = `
+          <div class="min-w-0">
+            <div class="font-bold text-2xl text-slate-900 leading-tight truncate">${serviceName(loc)}</div>
+            <div class="text-base font-semibold text-slate-500 mt-0.5 truncate">
+              ${shortLibrary(loc)}${stale ? "" : ` · <span class="font-bold ${s.text}">${st.note}</span>`}
+            </div>
+          </div>
+          <div class="flex-none pl-4 flex flex-col items-end">
+            <span class="text-sm font-black uppercase tracking-wider px-2.5 py-0.5 rounded-md ${BADGE_STYLES[k]}">${badge}</span>
+            <span class="text-2xl font-black text-slate-800 mt-1">${hoursText(loc)}</span>
+          </div>`;
+        container.appendChild(row);
+      });
     }
 
     // The next time anything opens or closes today
